@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -25,6 +25,18 @@ jobs:
 
       - name: Install buildozer
         run: pip install buildozer "cython<3"
+
+      - name: Download Android SDK (first run may fail, this is expected)
+        run: buildozer -v android debug || true
+
+      - name: Install stable build-tools
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          SDKM=$(find "$SDK" -name sdkmanager -type f | head -1)
+          echo "sdkmanager: $SDKM"
+          yes | "$SDKM" --sdk_root="$SDK" --licenses || true
+          "$SDKM" --sdk_root="$SDK" "build-tools;34.0.0" "platforms;android-34"
+          ls "$SDK/build-tools"
 
       - name: Build debug APK
         run: buildozer -v android debug
