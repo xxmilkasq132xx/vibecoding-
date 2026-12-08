@@ -16,6 +16,16 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Restore cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-v1-${{ hashFiles('buildozer.spec') }}-${{ github.run_id }}
+          restore-keys: |
+            buildozer-v1-${{ hashFiles('buildozer.spec') }}-
+
       - name: Install system packages
         run: |
           sudo apt-get update
@@ -44,10 +54,19 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          echo "=== LAST 70 LINES ==="
-          tail -n 70 build.log
-          echo "=== ERROR LINES ==="
-          grep -n -i -E "error:|fatal|failed|not found|No such file" build.log | grep -v -i "deprecated" | tail -n 25
+          echo "=== GRADLE: WHAT WENT WRONG ==="
+          grep -n -A25 "What went wrong" build.log | cut -c1-220 | head -n 80 || true
+          echo "=== AROUND FAILURE ==="
+          grep -n -B3 -A10 "FAILURE: Build failed" build.log | cut -c1-220 | head -n 50 || true
+
+      - name: Save cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-v1-${{ hashFiles('buildozer.spec') }}-${{ github.run_id }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
